@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1118">
+  <title>Orderflow Desk — Read-only Market Microstructure</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand-lockup">
+        <div class="brand-mark">OF</div>
+        <div><div class="brand-name">ORDERFLOW <span>DESK</span></div><div class="brand-sub">PUBLIC MARKET MICROSTRUCTURE</div></div>
+      </div>
+      <div class="top-controls">
+        <label class="control-group"><span>EXCHANGE</span><select id="exchangeSelect" disabled><option>BYBIT</option></select></label>
+        <label class="control-group"><span>INSTRUMENT</span><select id="symbolSelect"><option value="XAUUSDT">XAUUSDT</option><option value="BTCUSDT">BTCUSDT</option><option value="ETHUSDT">ETHUSDT</option></select></label>
+        <div class="read-only-pill"><i></i> READ ONLY</div>
+      </div>
+    </header>
+
+    <main>
+      <section class="status-strip">
+        <div class="status-left"><span class="status-dot" id="feedDot"></span><strong id="feedStatus">CONNECTING</strong><span class="status-sep">/</span><span id="bookStatus">BOOK NOT SYNCED</span></div>
+        <div class="status-right"><span id="reasonText">Waiting for instrument metadata</span><span class="latency" id="latencyText">LATENCY —</span></div>
+      </section>
+
+      <section class="market-head">
+        <div class="instrument-title"><h1 id="instrumentTitle">XAUUSDT</h1><span class="contract-label">USDT LINEAR PERPETUAL</span><span id="sizeUnitLabel" class="unit-label">Size unit pending verification</span></div>
+        <div class="market-stats">
+          <div class="stat"><span>LAST TRADE</span><strong id="lastPrice">—</strong></div>
+          <div class="stat"><span>SESSION DELTA</span><strong id="sessionDelta" class="neutral">—</strong></div>
+          <div class="stat"><span>RECORDED SINCE</span><strong id="recordedSince">—</strong></div>
+        </div>
+      </section>
+
+      <section class="toolbar">
+        <div class="tool-group">
+          <span class="tool-label">TIMEFRAME</span>
+          <div class="segmented" id="timeframeGroup"><button data-timeframe="1m" class="active">1m</button><button data-timeframe="5m">5m</button><button data-timeframe="15m">15m</button><button data-timeframe="1h">1h</button></div>
+        </div>
+        <div class="tool-group">
+          <span class="tool-label">VIEW</span>
+          <div class="segmented" id="viewGroup"><button data-view="candles" class="active">CANDLES</button><button data-view="footprint">FOOTPRINT</button></div>
+        </div>
+        <div class="tool-actions"><button class="icon-button active" id="heatToggle" title="Toggle liquidity heatmap"><span class="mini-grid"></span> HEATMAP</button><button class="icon-button active" id="bubbleToggle" title="Toggle big trade bubbles"><span class="bubble-icon"></span> BIG TRADES</button><button class="refresh-button" id="refreshButton">REFRESH DATA</button></div>
+      </section>
+
+      <section class="main-grid">
+        <div class="panel chart-panel">
+          <div class="panel-header"><div><div class="panel-title">PRICE / LIQUIDITY</div><div class="panel-subtitle">Candles + recorded order-book depth + aggressive trade bubbles</div></div><div class="chart-legend"><span><i class="swatch bid"></i>BID</span><span><i class="swatch ask"></i>ASK</span><span><i class="swatch buy"></i>BUY</span><span><i class="swatch sell"></i>SELL</span></div></div>
+          <div class="chart-stack" id="chartStack">
+            <canvas id="heatCanvas" aria-label="Liquidity heatmap canvas"></canvas>
+            <canvas id="priceCanvas" aria-label="Candlestick and big trade chart"></canvas>
+            <div id="chartEmpty" class="chart-empty">NO RECORDED MARKET DATA<br><small>Live data will appear only after a valid exchange feed is received.</small></div>
+          </div>
+          <div class="chart-footer"><span id="chartWindowLabel">—</span><span id="chartHoverLabel">Move across chart to inspect price and time</span></div>
+        </div>
+
+        <aside class="panel profile-panel">
+          <div class="panel-header"><div><div class="panel-title">ENHANCED VOLUME PROFILE</div><div class="panel-subtitle">Aggressor-side volume by price</div></div><span class="live-tag" id="profileCount">0 TRADES</span></div>
+          <div class="profile-levels"><div><span>POC</span><strong id="pocValue">—</strong></div><div><span>VAH</span><strong id="vahValue">—</strong></div><div><span>VAL</span><strong id="valValue">—</strong></div></div>
+          <div class="profile-controls">
+            <label><span>RANGE</span><select id="profileRange"><option value="visible">Visible</option><option value="session">UTC session</option><option value="custom">Custom</option></select></label>
+            <label><span>ROW SIZE (TICKS)</span><input id="rowTicks" type="number" min="1" max="100" value="1"></label>
+            <div id="customRange" class="custom-range hidden"><label><span>START (LOCAL)</span><input id="customStart" type="datetime-local"></label><label><span>END (LOCAL)</span><input id="customEnd" type="datetime-local"></label></div>
+          </div>
+          <div class="profile-table-wrap"><table class="profile-table"><thead><tr><th>PRICE</th><th>BUY</th><th>SELL</th><th>Δ</th></tr></thead><tbody id="profileRows"><tr><td colspan="4" class="empty-cell">No recorded trades</td></tr></tbody></table></div>
+          <div class="profile-foot"><span><i class="node-dot hvn-dot"></i> HVN</span><span><i class="node-dot lvn-dot"></i> LVN</span><span class="muted">70% value area</span></div>
+        </aside>
+      </section>
+
+      <section class="lower-grid">
+        <div class="panel delta-panel">
+          <div class="panel-header"><div><div class="panel-title">DELTA VOLUME</div><div class="panel-subtitle">Buy − sell volume · CVD resets at UTC session boundary</div></div><div class="delta-key"><span><i class="swatch buy"></i>BUY</span><span><i class="swatch sell"></i>SELL</span><span><i class="line-key"></i>CVD</span></div></div>
+          <div class="delta-stats"><div><span>BUY VOLUME</span><strong id="buyVolume">—</strong></div><div><span>SELL VOLUME</span><strong id="sellVolume">—</strong></div><div><span>DELTA</span><strong id="deltaValue">—</strong></div><div><span>DELTA %</span><strong id="deltaPct">—</strong></div><div><span>BUY / SELL</span><strong id="buySellRatio">—</strong></div><div><span>CVD</span><strong id="cvdValue">—</strong></div></div>
+          <canvas id="deltaCanvas" aria-label="Per-candle delta bars and cumulative delta line"></canvas>
+          <div class="data-note" id="deltaNote">Only candles with complete recorded trade-side coverage contribute to delta and CVD. OHLCV-only history is marked incomplete.</div>
+        </div>
+        <div class="panel tape-panel">
+          <div class="panel-header"><div><div class="panel-title">BIG TRADE TAPE</div><div class="panel-subtitle">Notional in USDT · size in instrument base units</div></div><span class="live-tag" id="tapeCount">0 PRINTS</span></div>
+          <div class="tape-table-wrap"><table class="tape-table"><thead><tr><th>TIME</th><th>SIDE</th><th>SIZE</th><th>PRICE</th><th>NOTIONAL</th></tr></thead><tbody id="tapeRows"><tr><td colspan="5" class="empty-cell">No qualifying big trades recorded</td></tr></tbody></table></div>
+          <div class="threshold-settings"><div class="settings-title">BIG TRADE TIERS <span>SERVER-SIDE CONFIG</span></div><div class="threshold-fields"><label><span>LARGE ≥ USDT</span><input id="tierLarge" type="number" min="1" step="1"></label><label><span>VERY LARGE ≥</span><input id="tierVeryLarge" type="number" min="1" step="1"></label><label><span>INSTITUTIONAL ≥</span><input id="tierInstitutional" type="number" min="1" step="1"></label><button id="saveTiers">SAVE</button></div></div>
+        </div>
+      </section>
+
+      <section class="panel heat-controls-panel">
+        <div class="panel-header"><div><div class="panel-title">LIQUIDITY HEATMAP CONTROLS</div><div class="panel-subtitle">Recorded 1-second order-book samples · percentile-normalised intensity</div></div><span class="live-tag" id="heatSampleCount">0 SAMPLES</span></div>
+        <div class="heat-controls">
+          <label><span>PALETTE</span><select id="heatPalette"><option value="classic">Bid / ask</option><option value="mono">Monochrome</option></select></label>
+          <label><span>BID COLOUR</span><input id="bidColor" type="color" value="#16b8a6"></label>
+          <label><span>ASK COLOUR</span><input id="askColor" type="color" value="#d95f77"></label>
+          <label><span>INTENSITY</span><input id="heatIntensity" type="range" min="0.3" max="2.5" step="0.1" value="1"></label>
+          <label><span>OPACITY</span><input id="heatOpacity" type="range" min="0.05" max="0.9" step="0.05" value="0.45"></label>
+          <label><span>CONTRAST</span><input id="heatContrast" type="range" min="0.5" max="3" step="0.1" value="1.4"></label>
+          <label><span>MIN QTY</span><input id="minQuantity" type="number" min="0" step="any" value="0"></label>
+          <label><span>PRICE GROUP (TICKS)</span><input id="groupTicks" type="number" min="1" max="100" value="1"></label>
+          <label><span>LOOKBACK</span><select id="lookback"><option value="15">15 min</option><option value="30">30 min</option><option value="60" selected>60 min</option><option value="240">4 hours</option><option value="1440">24 hours</option></select></label>
+          <button id="applyHeat">APPLY</button>
+        </div>
+        <div class="heat-footnote" id="heatFootnote">No book samples recorded yet. Heatmap will remain empty until a valid snapshot and deltas are recorded.</div>
+      </section>
+
+      <section class="panel footprint-panel" id="footprintPanel">
+        <div class="panel-header"><div><div class="panel-title">FOOTPRINT — BID × ASK</div><div class="panel-subtitle">Per-candle, per-price sell-initiated bid volume × buy-initiated ask volume</div></div><label class="inline-setting"><span>DIAGONAL IMBALANCE</span><input id="imbalanceRatio" type="number" min="1.1" step="0.1" value="3">:1</label></div>
+        <div class="footprint-scroll" id="footprintGrid"><div class="empty-cell">No recorded trade-side footprint data yet.</div></div>
+        <div class="footprint-hint" id="footprintHint">A zoom-in hint appears when the footprint cannot be read at the current chart width.</div>
+      </section>
+
+      <footer><span>BYBIT V5 PUBLIC MARKET DATA · READ ONLY · NO KEYS · NO ORDER ENTRY</span><span id="footerMeta">Server history is retained locally in SQLite.</span></footer>
+    </main>
+  </div>
+  <script src="/static/charting.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
